@@ -6,6 +6,12 @@
     "class": "shaded"
   },
   {
+    "source": "assets/clipart/cigarette.png",
+    "variant": "assets/clipart/cigarette-dark.png",
+    "nebula": "assets/clipart/cigarette-nebula.png",
+    "class": "shaded"
+  },
+  {
     "source": "assets/clipart/espressoclip.png",
     "variant": "assets/clipart/espressoclip-dark.png",
     "nebula": "assets/clipart/espressoclip-nebula.png",
@@ -39,12 +45,6 @@
     "source": "assets/clipart/otherworldlyclip.png",
     "variant": "assets/clipart/otherworldlyclip-dark.png",
     "nebula": "assets/clipart/otherworldlyclip-nebula.png",
-    "class": "shaded"
-  },
-  {
-    "source": "assets/clipart/times-i-criedclip.png",
-    "variant": "assets/clipart/times-i-criedclip-dark.png",
-    "nebula": "assets/clipart/times-i-criedclip-nebula.png",
     "class": "shaded"
   },
   {
@@ -153,12 +153,6 @@
     "source": "assets/images/content/thoughts.png",
     "variant": "assets/images/content/thoughts-dark.png",
     "nebula": "assets/images/content/thoughts-nebula.png",
-    "class": "flat"
-  },
-  {
-    "source": "assets/images/content/times-i-cried-with-you.png",
-    "variant": "assets/images/content/times-i-cried-with-you-dark.png",
-    "nebula": "assets/images/content/times-i-cried-with-you-nebula.png",
     "class": "flat"
   },
   {

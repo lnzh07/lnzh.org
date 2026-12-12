@@ -35,13 +35,13 @@
             sources inline keeps this a CSP-safe static asset (no fetch). ---- */
     var MANIFEST_SOURCES = [
         'assets/clipart/americanoclip.png',
+        'assets/clipart/cigarette.png',
         'assets/clipart/espressoclip.png',
         'assets/clipart/existenceclip.png',
         'assets/clipart/gossipclip.png',
         'assets/clipart/identityclip.png',
         'assets/clipart/latteclip.png',
         'assets/clipart/otherworldlyclip.png',
-        'assets/clipart/times-i-criedclip.png',
         'assets/clipart/tomatoclip.png',
         'assets/images/content/AI.png',
         'assets/images/content/americano.png',
@@ -60,7 +60,6 @@
         'assets/images/content/self.png',
         'assets/images/content/the-world-inside-my-head.png',
         'assets/images/content/thoughts.png',
-        'assets/images/content/times-i-cried-with-you.png',
         'assets/images/content/tomato.png',
         'assets/images/content/upload.png',
         'assets/images/content/venmo.png',
