@@ -2039,6 +2039,475 @@ footer a img {
 }
 
 /* ==========================================================================
+   Universe — the homepage. A heavy, pen-scribbled core holds the title; every
+   part of the site hovers around it as its own body, drawn in currentColor by
+   assets/js/universe.js (so light / dark / nebula all ink it). Bodies sit at
+   % of the sky; everything drawn is sized in --u, one sky-unit that is 1px on
+   a 1440×900 window and shrinks with whichever side is tighter, so the core
+   and its bodies keep their spacing at any size. Motion stays slow: bodies
+   hover, the moon orbits, the sprout sways; the first visit of a session falls
+   into place once, and clicking a body falls into it.
+   ========================================================================== */
+body.home main.universe {
+    --u: max(0.6px, min(1.15px, calc((100svh - 64px) / 836), calc(100vw / 1440)));
+    --halo: 0 0 3px var(--paper), 0 0 8px var(--paper), 0 0 16px var(--paper), 0 0 24px var(--paper);
+    position: relative;
+    flex: 1 0 auto;
+    margin: 0;
+    padding: 0;
+    min-height: 540px;
+    animation: none;
+    transition: transform 0.62s cubic-bezier(0.6, 0, 0.85, 0.25), opacity 0.48s ease 0.1s;
+}
+
+body.home footer {
+    margin: 0;
+    padding: 0.4rem 1rem 1.4rem;
+    transition: opacity 0.3s ease;
+}
+
+/* ---- the sky: stars, dust, and the orbits (rebuilt on resize) ---- */
+.universe .sky {
+    position: absolute;
+    inset: 0;
+    color: var(--ink);
+    pointer-events: none;
+}
+
+.universe .sky svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.universe .sky .stars { opacity: 0.5; }
+.universe .sky .dust  { opacity: 0.3; }
+.universe .sky .orbit { opacity: 0.38; }
+.universe .sky .tw {
+    opacity: 0.7;
+    animation: skyTwinkle 5.5s ease-in-out infinite;
+}
+
+@keyframes skyTwinkle {
+    0%, 100% { opacity: 0.75; }
+    50%      { opacity: 0.12; }
+}
+
+/* ---- the core: the name, the heaviest ink on the page, then hello ---- */
+.universe .core {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    z-index: 2;
+    width: min(calc(740 * var(--u)), 94vw);
+    transform: translate(-50%, -50%);
+    text-align: center;
+}
+
+.universe .core h1,
+.universe .core p {
+    position: relative;
+    z-index: 1;               /* words sit on the drawing; their halos part the ink */
+}
+
+.universe .core h1 {
+    margin: 0;
+    font-size: max(1.55rem, calc(46 * var(--u)));
+    font-weight: 600;
+    line-height: 1.05;
+    letter-spacing: -0.012em;
+    white-space: nowrap;
+    color: var(--ink);
+    text-shadow: var(--halo);
+}
+
+.universe .core-art {
+    position: relative;
+    height: calc(214 * var(--u));
+    margin: calc(-6 * var(--u)) 0 calc(3 * var(--u));
+    color: var(--ink);
+}
+
+.universe .core-art > svg {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: calc(560 * var(--u));
+    height: auto;
+    overflow: visible;
+    transform: translate(-50%, -50%);
+}
+
+.universe .core p {
+    max-width: calc(470 * var(--u) + 2rem);
+    margin: 0 auto 0.3rem;
+    font-size: max(0.98rem, calc(17 * var(--u)));
+    color: var(--text);
+    text-shadow: var(--halo);
+}
+
+/* ---- the bodies: each a point in the sky; its art + name hang on it ---- */
+.universe .bodies {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+}
+
+.universe .body {
+    position: absolute;
+    left: var(--x);
+    top: var(--y);
+    width: 0;
+    height: 0;
+    animation: skyBob var(--bob, 9s) ease-in-out var(--bob-delay, 0s) infinite;
+}
+
+@keyframes skyBob {
+    0%, 100% { transform: translateY(-3px); }
+    50%      { transform: translateY(4px); }
+}
+
+.universe .body-link {
+    position: absolute;
+    left: 0;
+    top: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: calc(3 * var(--u));
+    color: var(--ink);
+    text-decoration: none;
+    transform: translate(-50%, -50%);
+    pointer-events: auto;
+}
+
+.universe .body-link:focus-visible {
+    outline: 2px solid var(--link);
+    outline-offset: 8px;
+}
+
+.universe .body-art {
+    position: relative;
+    display: block;
+    color: var(--ink);
+    transition: transform 0.5s cubic-bezier(0.3, 1.7, 0.5, 1);
+}
+
+.universe .body-art > svg {
+    display: block;
+    width: calc(var(--w) * var(--u));
+    height: auto;
+    overflow: visible;
+}
+
+.universe .body-link:hover .body-art,
+.universe .body-link:focus-visible .body-art {
+    transform: scale(1.08) rotate(-3deg);
+}
+
+.universe .body-name {
+    display: block;
+    width: auto;
+    height: calc(var(--name-h, 32) * 0.92 * var(--u));
+    transition: opacity 0.3s ease;
+}
+
+.universe .body-link:hover .body-name {
+    opacity: 0.6;
+}
+
+/* A drawing flattened into a tipped disk: .disk squashes + tilts, .spin turns
+   inside it (only while you hover), so the spiral wheels like a plane seen at
+   an angle rather than a rotating ellipse. */
+.universe .disk {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 0;
+    height: 0;
+    transform: rotate(var(--tilt, -9deg)) scaleY(var(--tip, 0.5));
+}
+
+.universe .spin {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: calc(var(--d) * var(--u));
+    height: calc(var(--d) * var(--u));
+    margin: calc(var(--d) * var(--u) / -2) 0 0 calc(var(--d) * var(--u) / -2);
+    animation: skySpin var(--turn, 20s) linear infinite paused;
+}
+
+.universe .spin svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.universe .body-link:hover .spin,
+.universe .body-link:focus-visible .spin {
+    animation-play-state: running;
+}
+
+@keyframes skySpin {
+    to { rotate: -360deg; }   /* arms trail: they wind out clockwise */
+}
+
+/* paper-filled shapes hide what passes behind them (rings, the moon) */
+.universe .occlude { fill: var(--paper); }
+.universe .leaf    { fill: var(--link); }
+
+.universe .sprout {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: skySway 6s ease-in-out infinite;
+}
+
+@keyframes skySway {
+    0%, 100% { rotate: -6deg; }
+    50%      { rotate: 7deg; }
+}
+
+/* Hand-drawn replacement (drawn-kit pattern): `has-art` + --slot-src on a
+   .body-art and the generated drawing steps aside. Guide mode (g) marks them. */
+.universe .body-art.has-art {
+    width: calc(var(--w) * var(--u));
+    aspect-ratio: var(--slot-ratio, 3 / 2);
+    background: var(--slot-src) center / contain no-repeat;
+}
+
+.universe .body-art.has-art > * { display: none; }
+
+html[data-theme="dark"] .universe .body-art.has-art {
+    background-image: var(--slot-src-dark, var(--slot-src));
+}
+
+body.draw-guide .universe .body-art:not(.has-art),
+body.draw-guide .universe .core-art {
+    outline: 2px dashed var(--cat-coral);
+    outline-offset: 4px;
+}
+
+/* ---- where each body hangs, and how big it's drawn (sky-units) ---- */
+.body--world   { --x: 13%; --y: 24%; --w: 110; --bob: 10s; --bob-delay: -2s; }
+.body--list    { --x: 80%; --y: 25%; --w: 190; --bob: 8.5s; --bob-delay: -5s; --name-h: 32; }
+.body--blog    { --x: 15%; --y: 69%; --w: 170; --bob: 11s; --bob-delay: -7s; --name-h: 48; }
+.body--self    { --x: 88%; --y: 58%; --w: 140; --bob: 9.5s; --bob-delay: -1s; --name-h: 40; }
+.body--archive { --x: 67%; --y: 84%; --w: 190; --bob: 12s; --bob-delay: -4s; --name-h: 32; }
+
+.body--blog .body-art {
+    width: calc(var(--w) * var(--u));
+    height: calc(118 * var(--u));
+}
+
+.body--blog .disk { --tilt: 24deg; --tip: 0.6; }
+.body--blog .spin { --d: 200; --turn: 20s; }
+
+.body--archive .body-art { color: var(--muted); }
+
+/* ---- invitations: the homepage's own sentences, slotted into the gaps ---- */
+.universe .invite {
+    position: absolute;
+    z-index: 3;
+    width: max-content;
+    max-width: 15rem;
+    margin: 0;
+    font-size: max(0.94rem, calc(16.5 * var(--u)));
+    font-style: italic;
+    line-height: 1.45;
+    color: var(--text);
+    text-shadow: var(--halo);
+    text-wrap: balance;
+    pointer-events: auto;
+}
+
+.body .invite { left: 0; top: 0; }
+
+/* the two questions drift across the top, from the sprout to the rings */
+.body--world .invite {
+    translate: calc(74 * var(--u)) calc(-50% - 46 * var(--u));
+}
+
+.body--list .invite {
+    text-align: right;
+    translate: calc(-100% - 104 * var(--u)) calc(-50% - 30 * var(--u));
+}
+
+.body--blog .invite {
+    max-width: 12.5rem;
+    text-align: center;
+    translate: -50% calc(84 * var(--u) + 1.2rem);
+}
+
+.invite--settings {
+    right: 22px;
+    top: 74px;
+    max-width: 13rem;
+    text-align: right;
+}
+
+.invite--farewell {
+    left: 50%;
+    top: 95.5%;
+    translate: -50% -50%;
+}
+
+/* ---- arrival (first homepage visit of a session): the ink spirals in, the
+        bodies are pulled into place, then the invitations appear ---- */
+@media (prefers-reduced-motion: no-preference) {
+    .sky-first .universe .sky {
+        animation: skyFadeIn 2s ease 0.3s backwards;
+    }
+
+    .sky-first .universe .core .swirl {
+        animation: skyInk 1.9s cubic-bezier(0.45, 0.05, 0.3, 1) 0.1s backwards;
+    }
+
+    .sky-first .universe .core .swirl-in {
+        animation: skyInk 1.1s cubic-bezier(0.5, 0, 0.3, 1) 1s backwards;
+    }
+
+    .sky-first .universe .core .blot {
+        transform-box: fill-box;
+        transform-origin: center;
+        animation: skyPlop 0.6s cubic-bezier(0.3, 1.9, 0.5, 1) 1.95s backwards;
+    }
+
+    .sky-first .universe .core .arms,
+    .sky-first .universe .core .dust {
+        animation: skyFadeIn 1.4s ease backwards;
+    }
+
+    .sky-first .universe .core h1 {
+        animation: skyFadeIn 1s ease 0.35s backwards;
+    }
+
+    .sky-first .universe .core p {
+        animation: skyFadeIn 1s ease 0.75s backwards;
+    }
+
+    .sky-first .universe .body {
+        animation:
+            skyArrive 1.6s cubic-bezier(0.16, 0.84, 0.3, 1) var(--arrive, 0.5s) backwards,
+            skyBob var(--bob, 9s) ease-in-out var(--bob-delay, 0s) infinite;
+    }
+
+    .sky-first .body--world   { --arrive: 0.55s; }
+    .sky-first .body--list    { --arrive: 0.7s; }
+    .sky-first .body--self    { --arrive: 0.45s; }
+    .sky-first .body--blog    { --arrive: 0.85s; }
+    .sky-first .body--archive { --arrive: 1s; }
+
+    .sky-first .universe .body .invite,
+    .sky-first .universe .invite--loose {
+        animation: skyFadeIn 1s ease 1.7s backwards;
+    }
+
+    .sky-return body.home main.universe {
+        animation: skyFadeIn 0.35s ease backwards;
+    }
+
+    /* measuring where things rest: pin the arrival offsets (no restart) */
+    .universe.is-measuring .body {
+        translate: none !important;
+        scale: none !important;
+    }
+}
+
+@keyframes skyFadeIn {
+    from { opacity: 0; }
+}
+
+@keyframes skyInk {
+    from { stroke-dasharray: 1 1; stroke-dashoffset: 1; }
+    to   { stroke-dasharray: 1 1; stroke-dashoffset: 0; }
+}
+
+@keyframes skyPlop {
+    from { scale: 0; }
+}
+
+@keyframes skyArrive {
+    from {
+        opacity: 0;
+        translate: calc(var(--out-x, 0) * 52px) calc(var(--out-y, 0) * 52px);
+        scale: 0.8;
+    }
+}
+
+/* ---- travel: a click falls into the body (origin set by universe.js) ---- */
+body.home.is-leaving main.universe {
+    transform: scale(4.2);
+    opacity: 0;
+}
+
+body.home.is-leaving footer,
+body.home.is-leaving .theme-toggle-btn {
+    opacity: 0;
+}
+
+/* ---- portrait / narrow: a taller sky (phones scroll a little), bodies
+        above and below the core ---- */
+@media (max-aspect-ratio: 4 / 5), (max-width: 640px) {
+    body.home main.universe {
+        --u: max(0.62px, min(1px, calc(100vw / 470)));
+        min-height: max(calc(100svh - 64px), calc(1180 * var(--u)));
+    }
+
+    .universe .core { top: 45%; }
+
+    .universe .core h1 {
+        font-size: calc(40 * var(--u));
+        white-space: normal;
+        text-wrap: balance;
+    }
+
+    .universe .core-art { height: calc(176 * var(--u)); }
+    .universe .core-art > svg { width: calc(450 * var(--u)); }
+
+    .body--world   { --x: 24%; --y: 9%; }
+    .body--list    { --x: 73%; --y: 19%; }
+    .body--blog    { --x: 25%; --y: 69%; }
+    .body--self    { --x: 77%; --y: 66%; }
+    .body--archive { --x: 72%; --y: 84%; }
+
+    .body--world .invite {
+        max-width: 11rem;
+        translate: calc(64 * var(--u)) calc(-50% + 4 * var(--u));
+    }
+
+    .body--list .invite {
+        max-width: 10rem;
+        translate: calc(-100% - 92 * var(--u)) calc(-50% + 28 * var(--u));
+    }
+
+    .body--blog .invite {
+        max-width: 11rem;
+        translate: -50% calc(84 * var(--u) + 1.1rem);
+    }
+
+    .invite--settings {
+        right: auto;
+        left: 27%;
+        top: 90%;
+        max-width: 9.5rem;
+        translate: -50% -50%;
+        text-align: center;
+    }
+
+    .invite--farewell { top: 97.5%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body.home main.universe,
+    body.home main.universe * {
+        animation: none !important;
+        transition: none !important;
+    }
+}
+
+/* ==========================================================================
    Cosmic — the "nebula" special palette: a full-site dark palette layered over
    the dark theme. Every token style.css defines is remapped here so the whole
    site wears the supernova palette. --paper matches the supernova `space` colour
