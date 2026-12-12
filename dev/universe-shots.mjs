@@ -68,7 +68,7 @@ for (const theme of THEMES) {
         if (HOVER) {
             const target = page.locator(`.body--${HOVER} .body-link`);
             if (await target.count()) {
-                await target.hover();
+                await target.hover({ force: true });   // bodies bob, so never "stable"
                 await page.waitForTimeout(1200);
                 const hf = join(OUT, `home-${theme}-${w}x${h}-hover-${HOVER}.png`);
                 await page.screenshot({ path: hf });
