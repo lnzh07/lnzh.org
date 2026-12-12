@@ -19,7 +19,7 @@
 //   ./serve 8000                                           # in another shell
 //   node dev/verify-matrix.mjs                             # full gate
 //   node dev/verify-matrix.mjs --base http://localhost:8123
-//   node dev/verify-matrix.mjs --pages /,/writing/ --no-lighthouse   # quick loop
+//   node dev/verify-matrix.mjs --pages /,/list/ --no-lighthouse   # quick loop
 //
 // Screenshots land in /tmp/lnzh-verify/. Exit 0 = green, 1 = something to fix.
 
@@ -51,7 +51,7 @@ const opt = (name, fallback) => {
 const BASE = (opt('--base', 'http://localhost:8000')).replace(/\/$/, '');
 // One page per path depth: home (0), a section page (1), a deep page (2);
 // plus 404.html, which is served at ANY depth so its paths must all be absolute.
-const PAGES = (opt('--pages', '/,/writing/,/blog/tomato/,/404.html')).split(',').map((p) => p.trim()).filter(Boolean);
+const PAGES = (opt('--pages', '/,/list/,/blog/tomato/,/404.html')).split(',').map((p) => p.trim()).filter(Boolean);
 const THEMES = ['light', 'dark'];
 const NO_LIGHTHOUSE = flag('--no-lighthouse');
 const STRICT_A11Y = flag('--strict-a11y');

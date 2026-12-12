@@ -72,12 +72,6 @@
     "class": "flat"
   },
   {
-    "source": "assets/images/content/artifacts.png",
-    "variant": "assets/images/content/artifacts-dark.png",
-    "nebula": "assets/images/content/artifacts-nebula.png",
-    "class": "flat"
-  },
-  {
     "source": "assets/images/content/blog0.png",
     "variant": "assets/images/content/blog0-dark.png",
     "nebula": "assets/images/content/blog0-nebula.png",
@@ -159,12 +153,6 @@
     "source": "assets/images/content/thoughts.png",
     "variant": "assets/images/content/thoughts-dark.png",
     "nebula": "assets/images/content/thoughts-nebula.png",
-    "class": "flat"
-  },
-  {
-    "source": "assets/images/content/time.png",
-    "variant": "assets/images/content/time-dark.png",
-    "nebula": "assets/images/content/time-nebula.png",
     "class": "flat"
   },
   {

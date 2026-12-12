@@ -5,7 +5,7 @@ description: Use when making ANY visual/UI/CSS change to lnzh.org (this repo) �
 
 # lnzh.org UI
 
-A static personal site with a calm paper/ink aesthetic, hand-drawn nav assets, and a "cozy terminal" component language (the **writing page** is the canonical reference). Light + dark themes via `html[data-theme]`. Everything lives in one stylesheet: `assets/css/style.css`.
+A static personal site with a calm paper/ink aesthetic, hand-drawn nav assets, and a "cozy terminal" component language (the **thoughts page** controls, `archive/thoughts/`, are the canonical reference; the homepage is a separate, pen-drawn "universe" — see `assets/js/universe.js`). Light + dark themes via `html[data-theme]`. Everything lives in one stylesheet: `assets/css/style.css`.
 
 ## 1. Use the tokens — never hardcode colors
 
@@ -13,7 +13,7 @@ All color/surface/line values are CSS variables in `:root`, with a full set of o
 
 | Token | Role |
 |---|---|
-| `--paper` / `--paper-raised` | page background / raised surface (cards, controls, the editor) |
+| `--paper` / `--paper-raised` | page background / raised surface (cards, controls, panels) |
 | `--ink` / `--ink-soft` | strongest text / near-black body |
 | `--text` / `--muted` / `--faint` | body / secondary / faint-disabled text scale |
 | `--line` / `--line-soft` / `--line-strong` | hairline / lighter hairline / strong border |
@@ -34,9 +34,9 @@ Three roles, also variables:
 
 **Never put `--mono` on a subtitle or any reading/larger text.** Subtitles are `--body` (e.g. `.writing-tag` is Spectral italic). Headings are `--header`.
 
-## 3. Component patterns (writing page = canonical)
+## 3. Component patterns (thoughts page = canonical)
 
-**Framed surface** (cards, panels, the editor):
+**Framed surface** (cards, panels):
 ```css
 background: var(--paper-raised);
 border: 1px solid rgba(var(--text-rgb), 0.16);
@@ -55,8 +55,6 @@ border: 1px solid rgba(var(--text-rgb), 0.2); background: var(--paper-raised); c
 Give every control in a row the **same height/padding/border** so it reads as one set. Icon-only buttons get a square footprint (`width: 2.1rem; padding: 0; justify-content: center`).
 
 **Micro-label / eyebrow / date:** `var(--mono)`, ~0.62rem, `text-transform: uppercase`, `letter-spacing: ~0.1em`, `color: var(--muted)`.
-
-**Keycaps:** see `.kc` (small mono caps with a 2px bottom border).
 
 ## 4. Theming pitfalls (real bugs this caused)
 
@@ -87,5 +85,5 @@ Do NOT claim a visual change is good from a downscaled full-page thumbnail. That
 When asking the user to look, host an HTTP server and give the URL (never `file://`).
 
 ## Reference
-- Canonical components: `.writing-*`, `.editor`, `.kc`, `.filter-btn` in `assets/css/style.css`.
+- Canonical components: `.thoughts-controls`, `.filter-btn`, `.thought` (corner brackets) in `assets/css/style.css`.
 - `AGENTS.md` (repo conventions), `CLAUDE.md` (worktree isolation + ship workflow).
