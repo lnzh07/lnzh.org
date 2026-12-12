@@ -2041,10 +2041,11 @@ footer a img {
 /* ==========================================================================
    Universe — the homepage. A heavy, pen-scribbled core holds the title; every
    part of the site hovers around it as its own body, drawn in currentColor by
-   assets/js/universe.js (so light / dark / nebula all ink it). Bodies sit at
-   % of the sky; everything drawn is sized in --u, one sky-unit that is 1px on
-   a 1440×900 window and shrinks with whichever side is tighter, so the core
-   and its bodies keep their spacing at any size. Motion stays slow: bodies
+   assets/js/universe.js (so light / dark / nebula all ink it), or hand-drawn
+   art (the blog's cigarette). Bodies sit at % of the sky; everything drawn is
+   sized in --u, one sky-unit that is 1px on a 1440×900 window and shrinks with
+   whichever side is tighter, so the core and its bodies keep their spacing at
+   any size. Motion stays slow: bodies
    hover, the moon orbits, the sprout sways; the first visit of a session falls
    into place once, and clicking a body falls into it.
    ========================================================================== */
@@ -2210,48 +2211,12 @@ body.home footer {
     display: block;
     width: auto;
     height: calc(var(--name-h, 32) * 0.92 * var(--u));
+    filter: drop-shadow(0 0 1px var(--paper)) drop-shadow(0 0 3px var(--paper));
     transition: opacity 0.3s ease;
 }
 
 .universe .body-link:hover .body-name {
     opacity: 0.6;
-}
-
-/* A drawing flattened into a tipped disk: .disk squashes + tilts, .spin turns
-   inside it (only while you hover), so the spiral wheels like a plane seen at
-   an angle rather than a rotating ellipse. */
-.universe .disk {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    width: 0;
-    height: 0;
-    transform: rotate(var(--tilt, -9deg)) scaleY(var(--tip, 0.5));
-}
-
-.universe .spin {
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: calc(var(--d) * var(--u));
-    height: calc(var(--d) * var(--u));
-    margin: calc(var(--d) * var(--u) / -2) 0 0 calc(var(--d) * var(--u) / -2);
-    animation: skySpin var(--turn, 20s) linear infinite paused;
-}
-
-.universe .spin svg {
-    display: block;
-    width: 100%;
-    height: 100%;
-}
-
-.universe .body-link:hover .spin,
-.universe .body-link:focus-visible .spin {
-    animation-play-state: running;
-}
-
-@keyframes skySpin {
-    to { rotate: -360deg; }   /* arms trail: they wind out clockwise */
 }
 
 /* paper-filled shapes hide what passes behind them (rings, the moon) */
@@ -2269,21 +2234,27 @@ body.home footer {
     50%      { rotate: 7deg; }
 }
 
-/* Hand-drawn replacement (drawn-kit pattern): `has-art` + --slot-src on a
-   .body-art and the generated drawing steps aside. Guide mode (g) marks them. */
-.universe .body-art.has-art {
+/* A hand-drawn body is an <img> in .body-art (its -dark / -nebula siblings swap
+   with the theme, via theme-toggle's manifest). Line art is see-through between
+   its strokes, so paper cut to the drawing's silhouette sits just behind it
+   (<name>-mask.png, from tools/make_silhouette.py): the sky runs right up to the
+   ink, never to a box. Guide mode (g) marks the generated stand-ins. */
+.universe .body-art > img {
+    position: relative;
+    display: block;
     width: calc(var(--w) * var(--u));
-    aspect-ratio: var(--slot-ratio, 3 / 2);
-    background: var(--slot-src) center / contain no-repeat;
+    height: auto;
 }
 
-.universe .body-art.has-art > * { display: none; }
-
-html[data-theme="dark"] .universe .body-art.has-art {
-    background-image: var(--slot-src-dark, var(--slot-src));
+.body--blog .body-art::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--paper);
+    mask: url("../clipart/cigarette-mask.png") center / 100% 100% no-repeat;
 }
 
-body.draw-guide .universe .body-art:not(.has-art),
+body.draw-guide .universe .body-art[data-draw],
 body.draw-guide .universe .core-art {
     outline: 2px dashed var(--cat-coral);
     outline-offset: 4px;
@@ -2292,17 +2263,9 @@ body.draw-guide .universe .core-art {
 /* ---- where each body hangs, and how big it's drawn (sky-units) ---- */
 .body--world   { --x: 13%; --y: 24%; --w: 110; --bob: 10s; --bob-delay: -2s; }
 .body--list    { --x: 80%; --y: 25%; --w: 190; --bob: 8.5s; --bob-delay: -5s; --name-h: 32; }
-.body--blog    { --x: 15%; --y: 69%; --w: 170; --bob: 11s; --bob-delay: -7s; --name-h: 48; }
+.body--blog    { --x: 15%; --y: 69%; --w: 96; --bob: 11s; --bob-delay: -7s; --name-h: 48; }
 .body--self    { --x: 88%; --y: 58%; --w: 140; --bob: 9.5s; --bob-delay: -1s; --name-h: 40; }
 .body--archive { --x: 67%; --y: 84%; --w: 190; --bob: 12s; --bob-delay: -4s; --name-h: 32; }
-
-.body--blog .body-art {
-    width: calc(var(--w) * var(--u));
-    height: calc(118 * var(--u));
-}
-
-.body--blog .disk { --tilt: 24deg; --tip: 0.6; }
-.body--blog .spin { --d: 200; --turn: 20s; }
 
 .body--archive .body-art { color: var(--muted); }
 

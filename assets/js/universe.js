@@ -2,20 +2,21 @@
  * universe.js — the homepage sky, drawn with the same pen as the nav.
  *
  * The homepage is a small universe: a heavy scribbled core holds the title, and
- * each part of the site hovers around it as its own body — the blog a spiral
- * galaxy, the list a ringed planet (one ring per list, in the list page's own
- * colors), self a little world with a moon, the archive a dust cloud, the world
- * in my head a planet with a sprout. Everything here is wobbly pen line in
- * currentColor, so light / dark / nebula all ink it with no extra art files.
+ * each part of the site hovers around it as its own body — the list a ringed
+ * planet, self a banded world with a moon, the archive a page from a star chart,
+ * the world in my head a planet with a sprout. Those are wobbly pen line in
+ * currentColor, so light / dark / nebula all ink them with no extra art files.
+ * The blog is a real drawing (the cigarette): an <img> in the body instead of
+ * data-draw, which is how any body takes hand-drawn art (see style.css).
  *
- * Seeded: the same sky every visit (a place, not a screensaver). Any body can be
- * replaced by a real drawing: give its .body-art `has-art` + --slot-src (the
- * drawn-kit pattern) and the generated one steps aside.
+ * Seeded: the same sky every visit (a place, not a screensaver). Every body
+ * hides the sky with its own shape, so stars and orbits run right up to the ink;
+ * only the words get cleared, line by line.
  *
  * Loaded in <head> WITHOUT defer so the arrival class lands before first paint;
- * the drawing itself waits for DOMContentLoaded. Motion lives in CSS (spins,
- * hover-bob, the moon); this file draws, keeps stars off the words, and plays
- * the fall-in when you click a body.
+ * the drawing itself waits for DOMContentLoaded. Motion lives in CSS (the bob,
+ * the sprout, twinkles) and SMIL (the moon); this file draws, keeps stars off
+ * the words, and plays the fall-in when you click a body.
  */
 (function () {
     'use strict';
@@ -134,32 +135,47 @@
         return line(pts);
     }
 
-    // Parallel hatching over the far side of a sphere, beyond a soft terminator.
-    function shade(r, cx, cy, rad, dirA, gap) {
-        var hx = Math.cos(dirA + 0.95), hy = Math.sin(dirA + 0.95);   // stroke direction
-        var px = -hy, py = hx;                                        // step direction
-        var sx = Math.cos(dirA), sy = Math.sin(dirA), d = '';
-        for (var o = -rad + gap * 0.6; o < rad; o += gap * (0.85 + r() * 0.3)) {
-            var half = Math.sqrt(Math.max(0, rad * rad - o * o)) * 0.9;
-            var mx = cx + px * o, my = cy + py * o, t0 = null, t1 = null;
-            for (var t = -half; t <= half; t += 0.75) {
-                var x = mx + hx * t, y = my + hy * t;
-                var depth = ((x - cx) * sx + (y - cy) * sy) / rad;
-                if (depth > 0.22 + 0.1 * Math.sin(t * 0.4 + o)) {
-                    if (t0 === null) { t0 = t; }
-                    t1 = t;
+    // Pen hatching on a sphere's dark side. The shadow is a crescent (the
+    // terminator curves round the ball, it isn't a chord); strokes lean one
+    // way but not exactly, sit unevenly apart, bow a little, start ragged and
+    // run out to the rim, sometimes past it, as a hand's do. The deepest
+    // shadow gets a shorter second layer across the first.
+    function hatch(r, cx, cy, rad, dirA, gap) {
+        var sx = Math.cos(dirA), sy = Math.sin(dirA);
+        function layer(lean, from, step, trim) {
+            var hx = Math.cos(dirA + lean), hy = Math.sin(dirA + lean), px = -hy, py = hx, d = '';
+            for (var o = -rad; o < rad; o += step * (0.65 + r() * 0.7)) {
+                var j = (r() - 0.5) * 0.14, ux = hx * Math.cos(j) - hy * Math.sin(j), uy = hx * Math.sin(j) + hy * Math.cos(j);
+                var mx = cx + px * o, my = cy + py * o, half = Math.sqrt(Math.max(0, rad * rad - o * o));
+                var t0 = null, t1 = null, edge = from + (r() - 0.5) * 0.1;
+                for (var t = -half; t <= half; t += 0.6) {
+                    var nx = (mx + ux * t - cx) / rad, ny = (my + uy * t - cy) / rad, rr = nx * nx + ny * ny;
+                    if (rr > 1) { continue; }
+                    var dark = nx * sx + ny * sy - 0.45 * Math.sqrt(1 - rr);
+                    if (dark > edge + 0.07 * Math.sin(t * 0.45 + o)) {
+                        if (t0 === null) { t0 = t; }
+                        t1 = t;
+                    }
                 }
+                if (t0 === null || t1 - t0 < 2) { continue; }
+                t1 += (r() - 0.35) * 2.4 - trim;
+                var x0 = mx + ux * t0, y0 = my + uy * t0, x1 = mx + ux * t1, y1 = my + uy * t1;
+                var bow = (r() - 0.5) * (t1 - t0) * 0.16;
+                d += 'M' + n(x0) + ' ' + n(y0) + 'Q' + n((x0 + x1) / 2 - uy * bow) + ' ' +
+                    n((y0 + y1) / 2 + ux * bow) + ' ' + n(x1) + ' ' + n(y1);
             }
-            if (t0 !== null && t1 - t0 > 1.5) {
-                var j = (r() - 0.5);
-                d += 'M' + n(mx + hx * t0 + j) + ' ' + n(my + hy * t0) +
-                    'L' + n(mx + hx * t1) + ' ' + n(my + hy * t1 + j);
-            }
+            return d;
         }
-        return d;
+        return { main: layer(0.95, 0.02, gap, 0), cross: layer(1.85, 0.4, gap * 1.35, 1.2) };
     }
 
-    // An irregular ink pool (the dense middle where the pen rested).
+    // The lighter second pass a hand gives a circle: part of it, a little off.
+    function ghost(r, cx, cy, rx, ry) {
+        var a0 = r() * TAU, k = 1 + (r() - 0.5) * 0.07;
+        return arc(r, cx + (r() - 0.5) * 1.8, cy + (r() - 0.5) * 1.8, rx * k, (ry || rx) * k, 0,
+            a0, a0 + Math.PI * (0.7 + r() * 0.6));
+    }
+
     function blot(r, cx, cy, rad) {
         var w = wobble(r, 4), pts = [], steps = 26;
         for (var i = 0; i <= steps; i++) {
@@ -232,18 +248,6 @@
         return out;
     }
 
-    // Pen taps scattered along an arm, thinning toward its tip.
-    function armDust(r, R, phase, reach, wind, count, spread) {
-        var b = Math.log(reach) / wind, d = '';
-        for (var i = 0; i < count; i++) {
-            var u = Math.pow(r(), 0.8), phi = u * wind, rad = R * Math.exp(b * phi);
-            var a = phase + phi + gauss(r) * 0.06;
-            var off = gauss(r) * spread * (0.4 + u);
-            d += dot(Math.cos(a) * (rad + off), Math.sin(a) * (rad + off), 0.45 + r() * 0.8 * (1 - u * 0.6));
-        }
-        return d;
-    }
-
     /* ---- the bodies ---- */
     var DRAW = {
 
@@ -281,50 +285,28 @@
                 el('path', blot(r, 0, 0, 6.5), ' class="blot" fill="currentColor" stroke="none"'));
         },
 
-        // Blog: an open two-armed spiral galaxy, its arms sketched in two
-        // passes and dusted with posts-as-stars.
-        blog: function () {
-            var r = seeded(23), R = 17, s = 200, body = '', arms = '', dust = '';
-            var bulge = vortex(r, R, 5, 1.25);
-            [0, Math.PI].forEach(function (ph) {
-                for (var pass = 0; pass < 2; pass++) {
-                    arm(r, R * (1 + pass * 0.12), bulge.end + ph + pass * 0.12, 4.2, 3 - pass * 0.4)
-                        .forEach(function (seg) { arms += line(seg); });
-                }
-                dust += armDust(r, R, bulge.end + ph, 4.2, 3, 80, 6);
-            });
-            var stars = '';
-            for (var i = 0; i < 5; i++) {
-                var a = r() * TAU, rad = R * (2 + r() * 3.4);
-                stars += star(r, Math.cos(a) * rad, Math.sin(a) * rad, 5 + r() * 4);
-            }
-            body += el('path', arms, ' stroke-width="1.25"');
-            body += el('path', dust, ' fill="currentColor" stroke="none" opacity=".7"');
-            body += el('path', stars, ' stroke-width="1.1"');
-            body += el('path', line(bulge.pts), ' stroke-width="1.5"');
-            body += el('path', blot(r, 0, 0, 4.4), ' fill="currentColor" stroke="none"');
-            return svg(s, s, body);
-        },
-
-        // List: a ringed planet — six rings, one per list, in the list page's
-        // own header colors. Rings pass behind the planet, then in front.
+        // List: a ringed planet. Three rings in ink, each its own pen: a firm
+        // one, a fine one, and an outer ring of dots. They pass behind the
+        // planet, then in front, with a lift of the pen somewhere in each.
         list: function () {
             var r = seeded(37), w = 190, h = 120, R = 25, tilt = -0.2, back = '', front = '';
-            var colors = ['coral', 'amber', 'olive', 'green', 'teal', 'violet'];
-            colors.forEach(function (c, i) {
-                var rx = 42 + i * 5.2, ry = rx * 0.27;
-                var cls = ' stroke="var(--cat-' + c + ')" stroke-width="1.5"';
+            [[44, 1.45, ''], [50, 0.85, ''], [57, 1.2, ' stroke-dasharray="0.1 3.4"']].forEach(function (g) {
+                var rx = g[0], ry = rx * 0.27, cls = ' stroke-width="' + g[1] + '"' + g[2];
+                var lift = 0.5 + r() * 2.1;
                 back += el('path', arc(r, 0, 2, rx, ry, tilt, Math.PI - 0.08, TAU + 0.08), cls);
-                front += el('path', arc(r, 0, 2, rx, ry, tilt, -0.06, Math.PI + 0.06), cls);
+                front += el('path', arc(r, 0, 2, rx, ry, tilt, -0.06, lift) +
+                    arc(r, 0, 2, rx, ry, tilt, lift + 0.07, Math.PI + 0.06), cls);
             });
-            var rim = loop(r, 0, 0, R, R);
+            var rim = loop(r, 0, 0, R, R), sh = hatch(r, 0, 0, R, 0.55, 3.1);
             var planet = el('path', rim + 'Z', ' class="occlude" stroke="none"') +
+                el('path', sh.main, ' stroke-width="1"') +
+                el('path', sh.cross, ' stroke-width=".8" opacity=".7"') +
                 el('path', rim, ' stroke-width="1.5"') +
-                el('path', shade(r, 0, 0, R, 0.9, 3.6), ' stroke-width="1" opacity=".8"');
+                el('path', ghost(r, 0, 0, R), ' stroke-width=".9" opacity=".5"');
             return svg(w, h, back + planet + front);
         },
 
-        // Self: a small world with craters and one moon on a slow orbit (SMIL,
+        // Self: a small banded world and one moon on a slow orbit (SMIL,
         // so it scales with the drawing; two moons swap so it passes behind).
         self: function () {
             var r = seeded(41), w = 140, h = 96, R = 21, tilt = -0.26, rx = 50, ry = 14;
@@ -354,17 +336,16 @@
                     '<animate attributeName="visibility" values="' + vis + '" keyTimes="0;0.5" ' +
                     'calcMode="discrete" dur="34s" repeatCount="indefinite"/></g>';
             }
-            var craters = '';
-            [[-8, 7, 4.4], [7, -10, 1.7], [-4, -4, 1.3]].forEach(function (c) {
-                craters += loop(r, c[0], c[1], c[2], c[2] * 0.8);
-            });
-            var rim = loop(r, 0, 0, R, R);
+            var rim = loop(r, 0, 0, R, R), sh = hatch(r, 0, 0, R, 0.75, 3);
+            var band = arc(r, 0, -4, R * 0.97, R * 0.3, -0.1, 0.2, Math.PI - 0.2);
             var body = el('path', backDots, ' fill="currentColor" stroke="none" opacity=".55"') +
                 moon('hidden;visible') +
                 el('path', rim + 'Z', ' class="occlude" stroke="none"') +
+                el('path', band, ' stroke-width=".9" opacity=".75"') +
+                el('path', sh.main, ' stroke-width="1"') +
+                el('path', sh.cross, ' stroke-width=".8" opacity=".7"') +
                 el('path', rim, ' stroke-width="1.5"') +
-                el('path', craters, ' stroke-width="1"') +
-                el('path', shade(r, 0, 0, R, 0.7, 3.4), ' stroke-width="1" opacity=".8"') +
+                el('path', ghost(r, 0, 0, R), ' stroke-width=".9" opacity=".5"') +
                 el('path', frontDots, ' fill="currentColor" stroke="none" opacity=".55"') +
                 moon('visible;hidden');
             return svg(w, h, body);
@@ -373,10 +354,12 @@
         // The world in my head: a hatched little planet growing a sprout.
         world: function () {
             var r = seeded(53), w = 110, h = 120, R = 25, cy = 14, body = '';
-            var rim = loop(r, 0, cy, R, R);
+            var rim = loop(r, 0, cy, R, R), sh = hatch(r, 0, cy, R, 2.45, 3.1);
             body += el('path', rim + 'Z', ' class="occlude" stroke="none"');
+            body += el('path', sh.main, ' stroke-width="1"');
+            body += el('path', sh.cross, ' stroke-width=".8" opacity=".7"');
             body += el('path', rim, ' stroke-width="1.5"');
-            body += el('path', shade(r, 0, cy, R, 2.5, 3.3), ' stroke-width="1" opacity=".8"');
+            body += el('path', ghost(r, 0, cy, R), ' stroke-width=".9" opacity=".5"');
             var grass = '';
             for (var i = 0; i < 3; i++) {
                 var gx = -14 + i * 9 + (r() - 0.5) * 4, gy = cy - Math.sqrt(R * R - gx * gx);
@@ -394,29 +377,29 @@
             return svg(w, h, body);
         },
 
-        // Archive: the back rooms as a dust cloud — old, cold, a little dim.
+        // Archive: a page from a star chart. A made-up constellation, its stars
+        // joined by pencil lines that stop short of them, with faint field
+        // stars around: the record kept, not the sky itself. (CSS dims it.)
         archive: function () {
-            var r = seeded(67), w = 190, h = 120, clumps = [], d = '', wisps = '', stars = '';
-            for (var i = 0; i < 5; i++) {
-                clumps.push([(r() - 0.5) * 92, (r() - 0.5) * 40, 14 + r() * 16, 9 + r() * 9]);
-            }
-            for (var j = 0; j < 340; j++) {
-                var c = clumps[j % clumps.length];
-                d += dot(c[0] + gauss(r) * c[2], c[1] + gauss(r) * c[3], 0.4 + r() * 0.7);
-            }
-            for (var k = 0; k < 4; k++) {
-                var y0 = (r() - 0.5) * 36, x0 = -70 + r() * 30, len = 70 + r() * 60, pts = [];
-                for (var t = 0; t <= 12; t++) {
-                    pts.push([x0 + len * t / 12, y0 + Math.sin(t * 0.5 + k) * 6 + (r() - 0.5) * 1.5]);
+            var r = seeded(67), w = 190, h = 120, stars = '', lines = '', field = '';
+            var pts = [[-72, 14], [-44, -6], [-14, 2], [10, -20], [40, -8], [66, -28], [22, 20]];
+            pts = pts.map(function (p) { return [p[0] + (r() - 0.5) * 6, p[1] + (r() - 0.5) * 6, 4.5 + r() * 5.5]; });
+            [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [2, 6], [6, 4]].forEach(function (e) {
+                var a = pts[e[0]], b = pts[e[1]], dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy);
+                var g0 = (a[2] * 0.55 + 3) / L, g1 = 1 - (b[2] * 0.55 + 3) / L, seg = [];
+                for (var t = 0; t <= 6; t++) {
+                    var u = g0 + (g1 - g0) * t / 6, wob = (r() - 0.5) * 0.9;
+                    seg.push([a[0] + dx * u - dy / L * wob, a[1] + dy * u + dx / L * wob]);
                 }
-                wisps += line(pts);
-            }
-            for (var m = 0; m < 3; m++) {
-                stars += star(r, (r() - 0.5) * 120, (r() - 0.5) * 60, 6 + r() * 3);
+                lines += line(seg);
+            });
+            pts.forEach(function (p) { stars += star(r, p[0], p[1], p[2] * 1.6); });
+            for (var j = 0; j < 26; j++) {
+                field += dot((r() - 0.5) * 176, (r() - 0.5) * 92, 0.35 + r() * 0.55);
             }
             return svg(w, h,
-                el('path', wisps, ' stroke-width=".9" opacity=".35" stroke-dasharray="7 5"') +
-                el('path', d, ' fill="currentColor" stroke="none" opacity=".62"') +
+                el('path', field, ' fill="currentColor" stroke="none" opacity=".6"') +
+                el('path', lines, ' stroke-width=".8" opacity=".7"') +
                 el('path', stars, ' stroke-width="1.1"'));
         }
     };
@@ -425,9 +408,7 @@
         var slots = document.querySelectorAll('[data-draw]');
         for (var i = 0; i < slots.length; i++) {
             var slot = slots[i], kind = slot.getAttribute('data-draw');
-            if (!DRAW[kind] || slot.closest('.has-art')) { continue; }
-            var spin = slot.querySelector('.spin') || slot;
-            spin.innerHTML = DRAW[kind]();
+            if (DRAW[kind]) { slot.innerHTML = DRAW[kind](); }
         }
         if (reduceMotion) {           // hold the moon still (SMIL ignores CSS)
             var svgs = document.querySelectorAll('.universe svg');
@@ -437,7 +418,9 @@
         }
     }
 
-    /* ---- the sky: stars + orbits, scattered around (never under) the words ---- */
+    /* ---- the sky: stars + orbits, everywhere but under the words. The bodies
+            need no clearing: each hides the sky with its own shape (paper fills,
+            silhouette masks), so the dots run right up to the ink. ---- */
     function drawSky() {
         var uni = document.querySelector('.universe'), sky = uni && uni.querySelector('.sky');
         if (!sky) { return; }
@@ -445,14 +428,22 @@
         if (!W || !H) { return; }
 
         // Measure where the words and bodies rest (not where the arrival
-        // animation has them this instant).
+        // animation has them this instant). Words are cleared line by line, so
+        // the sky hugs a sentence's ragged edge instead of its box; the drawn
+        // names are words too.
         uni.classList.add('is-measuring');
-        var keep = [], keepSel = '.core h1, .core p, .body-link, .invite';
-        var nodes = uni.querySelectorAll(keepSel);
+        var keep = [], nodes = uni.querySelectorAll('.core h1, .core p, .invite, .body-name'), range = document.createRange();
         for (var i = 0; i < nodes.length; i++) {
-            var b = nodes[i].getBoundingClientRect();
-            if (!b.width) { continue; }
-            keep.push([b.left - box.left - 16, b.top - box.top - 12, b.right - box.left + 16, b.bottom - box.top + 12]);
+            var lines = [nodes[i].getBoundingClientRect()];
+            if (nodes[i].tagName !== 'IMG') {
+                range.selectNodeContents(nodes[i]);
+                lines = range.getClientRects();
+            }
+            for (var li = 0; li < lines.length; li++) {
+                var b = lines[li];
+                if (!b.width) { continue; }
+                keep.push([b.left - box.left - 7, b.top - box.top - 3, b.right - box.left + 7, b.bottom - box.top + 3]);
+            }
         }
         var art = uni.querySelector('.core-art'), ab = art ? art.getBoundingClientRect() : null;
         var homes = [], arts = uni.querySelectorAll('.body-art');
@@ -463,12 +454,16 @@
         uni.classList.remove('is-measuring');
         var cx = ab ? ab.left - box.left + ab.width / 2 : W / 2;
         var cy = ab ? ab.top - box.top + ab.height / 2 : H / 2;
-        function clear(x, y) {
+        var coreSvg = art && art.querySelector('svg');
+        var cs = coreSvg ? coreSvg.getBoundingClientRect().width / 560 : 1;   // the core's drawn scale
+        // m: how far a mark spreads from its centre (a star's arms), kept off the words too
+        function clear(x, y, m) {
+            m = m || 0;
             for (var k = 0; k < keep.length; k++) {
                 var q = keep[k];
-                if (x > q[0] && x < q[2] && y > q[1] && y < q[3]) { return false; }
+                if (x > q[0] - m && x < q[2] + m && y > q[1] - m && y < q[3] + m) { return false; }
             }
-            var ex = (x - cx) / 250, ey = (y - cy) / 92;     // and off the core's disk
+            var ex = (x - cx) / (250 * cs), ey = (y - cy) / (92 * cs);     // and off the core's disk
             return ex * ex + ey * ey > 1;
         }
 
@@ -477,9 +472,9 @@
         while (placed < count && tries < count * 12) {
             tries++;
             var x = 8 + r() * (W - 16), y = 8 + r() * (H - 16);
-            if (!clear(x, y)) { continue; }
-            placed++;
             var size = 4 + Math.pow(r(), 2.2) * 11;
+            if (!clear(x, y, size * 0.6)) { continue; }
+            placed++;
             var d = star(r, x, y, size);
             if (r() < 0.16) {
                 twinkle += el('path', d, ' class="tw" style="animation-delay:-' + n(r() * 6) + 's" stroke-width="1.05"');
